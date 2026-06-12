@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0a0e1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WalkTracker" />
+  <meta name="description" content="Accurate GPS walk, run and jog tracking with loop-perfect route visualization." />
+
+  <title>WalkTracker Pro</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Icons -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+
+  <!-- ── SPLASH / LOADING ── -->
+  <div id="splash" class="splash">
+    <div class="splash-inner">
+      <div class="splash-icon">
+        <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+          <circle cx="28" cy="28" r="28" fill="#00e5a0" fill-opacity="0.12"/>
+          <path d="M20 36 C20 36 22 28 28 24 C34 20 36 28 36 28 C36 28 38 22 28 20 C18 18 16 30 20 36Z" fill="#00e5a0" fill-opacity="0.9"/>
+          <circle cx="28" cy="18" r="3" fill="#00e5a0"/>
+        </svg>
+      </div>
+      <h1 class="splash-title">WalkTracker Pro</h1>
+      <p class="splash-sub">GPS route tracking</p>
+    </div>
+  </div>
+
+  <!-- ── APP SHELL ── -->
+  <div id="app" class="app hidden">
+
+    <!-- NAV BAR -->
+    <nav class="nav-bar">
+      <button class="nav-btn active" data-tab="track" aria-label="Track">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+          <path d="M4.9 4.9l2.1 2.1M16.9 16.9l2.1 2.1M4.9 19.1l2.1-2.1M16.9 7.1l2.1-2.1"/>
+        </svg>
+        <span>Track</span>
+      </button>
+      <button class="nav-btn" data-tab="history" aria-label="History">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/>
+          <path d="M12 7v5l4 2"/>
+        </svg>
+        <span>History</span>
+      </button>
+      <button class="nav-btn" data-tab="stats" aria-label="Stats">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="18" y="3" width="4" height="18" rx="1"/><rect x="10" y="8" width="4" height="13" rx="1"/><rect x="2" y="13" width="4" height="8" rx="1"/>
+        </svg>
+        <span>Stats</span>
+      </button>
+    </nav>
+
+    <!-- ════════════════ TAB: TRACK ════════════════ -->
+    <section id="tab-track" class="tab-content active">
+
+      <!-- Map -->
+      <div id="map-container" class="map-container">
+        <div id="map"></div>
+
+        <!-- GPS Quality Overlay -->
+        <div class="gps-overlay" id="gps-overlay">
+          <span class="gps-dot" id="gps-dot"></span>
+          <span id="gps-label">GPS: waiting</span>
+        </div>
+
+        <!-- Mode Badge -->
+        <div class="mode-badge" id="mode-badge">Walk</div>
+
+        <!-- Map controls -->
+        <div class="map-controls">
+          <button class="map-btn" id="btn-recenter" title="Re-center map">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </button>
+          <button class="map-btn" id="btn-map-style" title="Toggle map style">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Metrics Panel -->
+      <div class="metrics-panel">
+
+        <!-- Primary metric -->
+        <div class="primary-metric">
+          <div class="primary-value" id="metric-distance">0.00</div>
+          <div class="primary-unit">km</div>
+        </div>
+
+        <!-- Secondary metrics grid -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Duration</div>
+            <div class="metric-val" id="metric-duration">00:00</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Pace</div>
+            <div class="metric-val" id="metric-pace">--:--</div>
+            <div class="metric-sub">/ km</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Speed</div>
+            <div class="metric-val" id="metric-speed">0.0</div>
+            <div class="metric-sub">km/h</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Avg Pace</div>
+            <div class="metric-val" id="metric-avg-pace">--:--</div>
+            <div class="metric-sub">/ km</div>
+          </div>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="mode-selector" id="mode-selector">
+          <button class="mode-btn active" data-mode="walk">🚶 Walk</button>
+          <button class="mode-btn" data-mode="jog">🏃 Jog</button>
+          <button class="mode-btn" data-mode="run">⚡ Run</button>
+        </div>
+
+        <!-- Auto-pause toggle -->
+        <div class="toggle-row">
+          <span class="toggle-label">Auto-pause when stationary</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="auto-pause-toggle" checked />
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="controls" id="controls">
+          <button class="btn-primary" id="btn-start">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+            Start
+          </button>
+        </div>
+
+        <div class="controls hidden" id="controls-active">
+          <button class="btn-secondary" id="btn-pause">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            Pause
+          </button>
+          <button class="btn-danger" id="btn-stop">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+            Stop
+          </button>
+        </div>
+
+        <div class="controls hidden" id="controls-paused">
+          <button class="btn-primary" id="btn-resume">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+            Resume
+          </button>
+          <button class="btn-danger" id="btn-stop-paused">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+            Finish
+          </button>
+        </div>
+
+        <!-- Auto-paused notice -->
+        <div class="auto-pause-notice hidden" id="auto-pause-notice">
+          ⏸ Auto-paused — move to resume
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ════════════════ TAB: HISTORY ════════════════ -->
+    <section id="tab-history" class="tab-content">
+      <div class="tab-header">
+        <h2>Activity History</h2>
+      </div>
+      <div id="history-list" class="history-list">
+        <div class="empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.3"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+          <p>No activities yet</p>
+          <span>Complete a walk to see it here</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════ TAB: STATS ════════════════ -->
+    <section id="tab-stats" class="tab-content">
+      <div class="tab-header">
+        <h2>Statistics</h2>
+      </div>
+
+      <div class="stats-period">
+        <button class="period-btn active" data-period="week">This Week</button>
+        <button class="period-btn" data-period="month">This Month</button>
+        <button class="period-btn" data-period="all">All Time</button>
+      </div>
+
+      <div class="stats-summary">
+        <div class="stat-big">
+          <div class="stat-big-val" id="stat-total-dist">0.0</div>
+          <div class="stat-big-label">Total km</div>
+        </div>
+        <div class="stat-big">
+          <div class="stat-big-val" id="stat-total-acts">0</div>
+          <div class="stat-big-label">Activities</div>
+        </div>
+        <div class="stat-big">
+          <div class="stat-big-val" id="stat-total-time">0h 0m</div>
+          <div class="stat-big-label">Total time</div>
+        </div>
+      </div>
+
+      <div class="records-section">
+        <h3>Personal Records</h3>
+        <div class="records-grid">
+          <div class="record-card">
+            <div class="record-label">Longest distance</div>
+            <div class="record-val" id="pr-longest">--</div>
+          </div>
+          <div class="record-card">
+            <div class="record-label">Best pace</div>
+            <div class="record-val" id="pr-best-pace">--</div>
+          </div>
+          <div class="record-card">
+            <div class="record-label">Longest duration</div>
+            <div class="record-val" id="pr-longest-time">--</div>
+          </div>
+          <div class="record-card">
+            <div class="record-label">Most active day</div>
+            <div class="record-val" id="pr-most-active">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="weekly-chart-wrap">
+        <h3>Daily distance (km)</h3>
+        <canvas id="weekly-chart" height="120"></canvas>
+      </div>
+    </section>
+
+  </div><!-- /app -->
+
+  <!-- ── ACTIVITY DETAIL MODAL ── -->
+  <div id="activity-modal" class="modal hidden">
+    <div class="modal-overlay" id="modal-overlay"></div>
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h3 id="modal-title">Activity</h3>
+        <button class="modal-close" id="modal-close">✕</button>
+      </div>
+      <div id="modal-map" class="modal-map"></div>
+      <div class="modal-metrics" id="modal-metrics"></div>
+      <div class="modal-actions">
+        <button class="btn-outline" id="modal-export-gpx">GPX</button>
+        <button class="btn-outline" id="modal-export-geojson">GeoJSON</button>
+        <button class="btn-outline" id="modal-export-kml">KML</button>
+        <button class="btn-outline btn-delete" id="modal-delete">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SAVE ACTIVITY MODAL ── -->
+  <div id="save-modal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-sheet modal-sheet--sm">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h3>Save activity</h3>
+      </div>
+      <div class="save-form">
+        <label class="form-label">Activity name</label>
+        <input type="text" id="save-name" class="form-input" placeholder="Morning walk" />
+        <div class="save-summary" id="save-summary"></div>
+        <div class="save-actions">
+          <button class="btn-outline" id="save-discard">Discard</button>
+          <button class="btn-primary" id="save-confirm">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/kalman.js"></script>
+  <script src="js/gps.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
